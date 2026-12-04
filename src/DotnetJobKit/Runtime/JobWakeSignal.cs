@@ -2,11 +2,12 @@ using DotnetJobKit.Abstractions;
 
 namespace DotnetJobKit.Runtime;
 
-public sealed class JobWakeSignal : IJobWakeSignal
+public sealed class JobWakeSignal : IJobWakeSignal, IDisposable
 {
     private readonly TimeProvider _timeProvider;
     private readonly object _sync = new();
     private CancellationTokenSource _wakeCts = new();
+    private bool _disposed;
 
     public JobWakeSignal(TimeProvider timeProvider)
     {
@@ -17,7 +18,7 @@ public sealed class JobWakeSignal : IJobWakeSignal
     {
         lock (_sync)
         {
-            if (!_wakeCts.IsCancellationRequested)
+            if (!_disposed && !_wakeCts.IsCancellationRequested)
                 _wakeCts.Cancel();
         }
     }
@@ -66,6 +67,18 @@ public sealed class JobWakeSignal : IJobWakeSignal
         {
             ResetWakeSourceIfCancelled();
             return _wakeCts.Token;
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (_sync)
+        {
+            if (_disposed)
+                return;
+
+            _disposed = true;
+            _wakeCts.Dispose();
         }
     }
 

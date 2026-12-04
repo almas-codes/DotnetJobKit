@@ -3,8 +3,8 @@
 <div align="center">
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![.NET Version](https://img.shields.io/badge/.NET-8.0%20%7C%209.0%20%7C%2010.0-512BD4.svg)](https://dotnet.microsoft.com/)
-[![C#](https://img.shields.io/badge/C%23-13.0-239120.svg)](https://learn.microsoft.com/en-us/dotnet/csharp/)
+[![.NET Version](https://img.shields.io/badge/.NET-10.0-512BD4.svg)](https://dotnet.microsoft.com/)
+[![C#](https://img.shields.io/badge/C%23-14-239120.svg)](https://learn.microsoft.com/en-us/dotnet/csharp/)
 [![Database Providers](https://img.shields.io/badge/Storage-PostgreSQL%20%7C%20SQLite%20%7C%20MySQL%20%7C%20InMemory-00758F.svg)](#-storage-providers)
 [![Zero Heavy Dependencies](https://img.shields.io/badge/Dependencies-Zero%20Bloat-brightgreen.svg)](#-why-dotnetjobkit)
 
@@ -20,7 +20,7 @@
 
 ## 🚀 Overview
 
-**DotnetJobKit** is a fast, resilient, and minimal background task engine designed specifically for modern .NET (`.NET 8`, `.NET 9`, and `.NET 10`).
+**DotnetJobKit** is a fast, resilient, and minimal background task engine targeting **`net10.0` only**.
 
 If you have ever built background workers in C#, you have likely faced the classic dilemma:
 - **`System.Threading.Channels` or `BackgroundService`**: Super fast, but **ephemeral**. If your server or container restarts, in-memory work is lost unless you add persistence yourself.
@@ -112,7 +112,7 @@ public class SendWelcomeEmailHandler : IJobHandler<SendWelcomeEmailJob>
         _logger = logger;
     }
 
-    public async ValueTask HandleAsync(SendWelcomeEmailJob job, JobExecutionContext context, CancellationToken cancellationToken)
+    public async Task HandleAsync(SendWelcomeEmailJob job, JobContext context, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Sending welcome email to {Email} (Attempt {Attempt})", job.EmailAddress, context.AttemptCount);
         
@@ -154,10 +154,10 @@ var app = builder.Build();
 
 ### 4. Enqueue or Schedule Jobs
 
-Inject `IJobClient` anywhere in your controllers, endpoints, or services:
+Inject `IJobSubmitter` anywhere in your controllers, endpoints, or services:
 
 ```csharp
-app.MapPost("/register", async (RegisterUserRequest request, IJobClient jobs) =>
+app.MapPost("/register", async (RegisterUserRequest request, IJobSubmitter jobs) =>
 {
     // ... create user in database ...
 
@@ -191,9 +191,9 @@ dbContext.Orders.Add(new Order { Id = orderId, Total = 99.99m });
 await dbContext.SaveChangesAsync(cancellationToken);
 
 // 2. Enqueue job in the SAME database transaction
-await jobClient.EnqueueInTransactionAsync(
-    dbContext, 
-    new ProcessPaymentJob(orderId, 99.99m), 
+await jobs.EnqueueInTransactionAsync(
+    new ProcessPaymentJob(orderId, 99.99m),
+    dbContext,
     cancellationToken);
 
 // 3. Commit both atomically
@@ -201,6 +201,8 @@ await transaction.CommitAsync(cancellationToken);
 ```
 
 > **Guaranteed Consistency**: If the transaction fails, neither the order nor the job is saved. If the transaction commits, the job is guaranteed to be processed.
+>
+> **Current scope**: transactional enqueue is implemented by the SQLite store only (`IEnlistedJobStore`). PostgreSQL and MySQL do not support it yet.
 
 ---
 
@@ -294,8 +296,8 @@ services.AddDotnetJobKit(options =>
     // Maximum sleep interval when no jobs are pending
     options.MaxIdleSleep = TimeSpan.FromMinutes(1);
 
-    // Default duration of a claim lease
-    options.DefaultLeaseDuration = TimeSpan.FromMinutes(5);
+    // Duration of a claim lease before another worker may reclaim the job
+    options.LeaseDuration = TimeSpan.FromMinutes(5);
 
     // Retention policy
     options.Retention.DeleteOnSuccess = true;
@@ -304,6 +306,53 @@ services.AddDotnetJobKit(options =>
 ```
 
 ---
+
+## 🔁 Idempotent Handlers & the DJK0001 Analyzer
+
+Delivery is **at-least-once** (see [docs/FAILURE-MODEL.md](docs/FAILURE-MODEL.md)): a handler can run again after a crash, lease expiry, or retry. Mark a handler with `[IdempotentJob]` only when its external side effects are safe to repeat.
+
+```csharp
+[IdempotentJob]
+public sealed class ChargeInvoiceHandler(HttpClient http) : IJobHandler<ChargeInvoiceJob>
+{
+    public async Task HandleAsync(ChargeInvoiceJob job, JobContext context, CancellationToken cancellationToken)
+    {
+        // The payment provider deduplicates on the Idempotency-Key header, so a repeat is harmless.
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://payments.example/charges")
+        {
+            Content = JsonContent.Create(job),
+        };
+        request.Headers.Add("Idempotency-Key", job.InvoiceId.ToString());
+        await http.SendAsync(request, cancellationToken);
+    }
+}
+```
+
+`[IdempotentJob]` (namespace `DotnetJobKit.Handlers`) has no runtime effect. It is a declaration that the analyzer package reads.
+
+The **`DotnetJobKit.Analyzers`** Roslyn package reports:
+
+| Rule | Severity | Fires when |
+| :--- | :---: | :--- |
+| **DJK0001** | Warning | A class implementing `IJobHandler<T>` that is **not** marked `[IdempotentJob]` calls one of these APIs directly inside its `HandleAsync` body (lambdas included). |
+
+Covered calls:
+
+| Area | Flagged methods |
+| :--- | :--- |
+| `HttpClient` / `HttpMessageInvoker` | `Send`, `SendAsync`, `PostAsync`, `PutAsync`, `PatchAsync`, `DeleteAsync` |
+| `System.IO.File` | `Create`, `CreateText`, `Delete`, `Move`, `Copy`, `Replace`, `AppendText`, `WriteAll*`, `AppendAll*` |
+| `System.IO.Directory` | `CreateDirectory`, `Delete`, `Move` |
+| `DbCommand` (ADO.NET, including derived providers) | `ExecuteNonQuery`, `ExecuteNonQueryAsync` |
+| `DbContext` (EF Core) | `SaveChanges`, `SaveChangesAsync` |
+| Dapper `SqlMapper` | `Execute`, `ExecuteAsync` |
+
+Design choices that keep false positives low:
+- Read-only calls (`HttpClient.GetAsync`, `File.ReadAllText`, `ExecuteScalar`, `ExecuteReader`) are not flagged.
+- Only calls written in `HandleAsync` are checked. Work hidden behind injected services or helper methods is **not** detected, so the rule can miss side effects. It never guesses.
+- Matching uses fully qualified type names, so no project reference to the analyzer is needed by the code it checks.
+
+There is no code fix yet. Add the attribute by hand when the rule fires, or make the call idempotent first.
 
 ## 🧪 Testing Your Handlers
 
@@ -317,7 +366,14 @@ public async Task SendWelcomeEmail_CallsServiceWithCorrectParameters()
     var emailServiceMock = new Mock<IEmailService>();
     var handler = new SendWelcomeEmailHandler(emailServiceMock.Object, NullLogger<SendWelcomeEmailHandler>.Instance);
     var job = new SendWelcomeEmailJob(Guid.NewGuid(), "dev@example.com");
-    var context = new JobExecutionContext(JobId.New(), attemptCount: 1);
+    var context = new JobContext
+    {
+        JobId = Guid.NewGuid(),
+        Queue = "notifications",
+        ContractName = "email.welcome.send",
+        AttemptCount = 1,
+        MaxAttempts = 5,
+    };
 
     // Act
     await handler.HandleAsync(job, context, CancellationToken.None);
@@ -340,14 +396,19 @@ DotnetJobKit/
 │   ├── DotnetJobKit.PostgreSql/         # PostgreSQL provider (SKIP LOCKED + COPY ingestion)
 │   ├── DotnetJobKit.Sqlite/             # SQLite provider (WAL mode + partial indexes)
 │   ├── DotnetJobKit.MySql/              # MySQL provider (row-level locking)
-│   └── DotnetJobKit.EntityFrameworkCore # EF Core transactional enqueue enlistment
+│   ├── DotnetJobKit.EntityFrameworkCore/ # EF Core transactional enqueue enlistment
+│   └── DotnetJobKit.Analyzers/          # Roslyn analyzer (DJK0001), netstandard2.0
 ├── tests/
 │   ├── DotnetJobKit.Tests/              # Unit tests for state machine & coordinator
+│   ├── DotnetJobKit.Analyzers.Tests/    # Analyzer tests (Microsoft.CodeAnalysis.Testing)
 │   └── DotnetJobKit.IntegrationTests/   # Concurrency, lease expiry, crash resilience
 ├── benchmarks/
 │   └── DotnetJobKit.Benchmarks/         # BenchmarkDotNet harness
 ├── tools/
 │   └── DotnetJobKit.PerfRunner/         # Multi-provider 1M & 10M CLI performance runner
+│                                        # (ExecutionPerfRunner, PostgresExplainRunner and
+│                                        #  SqliteMultiProcessWorker are intentionally not in
+│                                        #  DotnetJobKit.slnx; see AGENTS.md)
 ├── samples/
 │   ├── MinimalApi/                      # ASP.NET Core Minimal API sample
 │   └── Worker/                          # Dedicated .NET Background Worker sample

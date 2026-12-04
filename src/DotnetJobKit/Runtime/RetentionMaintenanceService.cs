@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace DotnetJobKit.Runtime;
 
-public sealed class RetentionMaintenanceService : BackgroundService
+public sealed partial class RetentionMaintenanceService : BackgroundService
 {
     private readonly IJobStore _store;
     private readonly TimeProvider _timeProvider;
@@ -65,8 +65,11 @@ public sealed class RetentionMaintenanceService : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Retention/recovery maintenance failed");
+                LogMaintenanceFailed(_logger, ex);
             }
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Retention/recovery maintenance failed")]
+    private static partial void LogMaintenanceFailed(ILogger logger, Exception exception);
 }

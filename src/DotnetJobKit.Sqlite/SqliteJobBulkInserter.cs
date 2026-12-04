@@ -16,10 +16,10 @@ public static class SqliteJobBulkInserter
         int maxAttempts,
         int batchSize = 10_000,
         IProgress<long>? progress = null,
-        CancellationToken cancellationToken = default,
         string? continuationContractName = null,
         string? continuationPayload = null,
-        string continuationQueue = "default")
+        string continuationQueue = "default",
+        CancellationToken cancellationToken = default)
     {
         if (count <= 0)
             return;

@@ -4,6 +4,7 @@ using DotnetJobKit.Configuration;
 using DotnetJobKit.DependencyInjection;
 using DotnetJobKit.Handlers;
 using DotnetJobKit.Sqlite;
+using WorkerSample.Jobs;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -37,7 +38,7 @@ if (args.Contains("--demo-all"))
 {
     var submitter = host.Services.GetRequiredService<IJobSubmitter>();
     await submitter.ScheduleAsync(
-        new ScheduledSampleJob("ConnectBE-style delayed reminder"),
+        new ScheduledSampleJob("delayed reminder"),
         DateTimeOffset.UtcNow.AddSeconds(15));
     await submitter.EnqueueRecurringAsync(new SampleJob("recurring heartbeat"), "*/5 * * * *");
     await submitter.EnqueueWithUniqueKeyAsync(new SampleJob("idempotent-once"), "demo-unique-key");
@@ -45,28 +46,3 @@ if (args.Contains("--demo-all"))
 
 host.Run();
 
-public sealed record ScheduledSampleJob(string Message);
-
-public sealed class ScheduledSampleJobHandler(ILogger<ScheduledSampleJobHandler> logger) : IJobHandler<ScheduledSampleJob>
-{
-    public Task HandleAsync(ScheduledSampleJob job, JobContext context, CancellationToken cancellationToken)
-    {
-        logger.LogInformation("Scheduled sample fired: {Message}", job.Message);
-        return Task.CompletedTask;
-    }
-}
-
-public sealed record SampleJob(string Message);
-
-public sealed class SampleJobHandler(ILogger<SampleJobHandler> logger) : IJobHandler<SampleJob>
-{
-    public Task HandleAsync(SampleJob job, JobContext context, CancellationToken cancellationToken)
-    {
-        logger.LogInformation(
-            "Handled job {JobId} attempt {Attempt}: {Message}",
-            context.JobId,
-            context.AttemptCount,
-            job.Message);
-        return Task.CompletedTask;
-    }
-}

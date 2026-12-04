@@ -11,7 +11,7 @@ public sealed record PingJob(string Message);
 
 public sealed class PingHandler : IJobHandler<PingJob>
 {
-    public static int Completed;
+    internal static int Completed;
 
     public Task HandleAsync(PingJob job, JobContext context, CancellationToken cancellationToken)
     {

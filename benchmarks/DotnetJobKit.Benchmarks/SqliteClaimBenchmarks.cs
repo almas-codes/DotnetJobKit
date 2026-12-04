@@ -10,7 +10,7 @@ namespace DotnetJobKit.Benchmarks;
 
 [MemoryDiagnoser]
 [SimpleJob(RuntimeMoniker.Net10_0, warmupCount: 1, iterationCount: 3)]
-public class SqliteClaimBenchmarks
+public class SqliteClaimBenchmarks : IDisposable
 {
     private string _dbPath = null!;
     private SqliteJobStore _attemptStore = null!;
@@ -51,8 +51,7 @@ public class SqliteClaimBenchmarks
     [GlobalCleanup]
     public void Cleanup()
     {
-        _attemptStore.Dispose();
-        _tokenStore.Dispose();
+        Dispose();
         try
         {
             File.Delete(_dbPath);
@@ -60,6 +59,13 @@ public class SqliteClaimBenchmarks
         catch
         {
         }
+    }
+
+    public void Dispose()
+    {
+        _attemptStore.Dispose();
+        _tokenStore.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     [IterationSetup]

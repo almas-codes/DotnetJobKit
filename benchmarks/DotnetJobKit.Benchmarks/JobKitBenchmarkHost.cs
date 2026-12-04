@@ -12,7 +12,7 @@ public sealed record BenchJob(byte[] Payload);
 
 public sealed class BenchJobHandler : IJobHandler<BenchJob>
 {
-    public static int Completed;
+    internal static int Completed;
 
     public Task HandleAsync(BenchJob job, JobContext context, CancellationToken cancellationToken)
     {

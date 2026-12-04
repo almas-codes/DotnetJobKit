@@ -14,7 +14,7 @@ public sealed record ScaleJob(int Sequence);
 
 public sealed class ScaleJobHandler : IJobHandler<ScaleJob>
 {
-    public static int Completed;
+    internal static int Completed;
 
     public Task HandleAsync(ScaleJob job, JobContext context, CancellationToken cancellationToken)
     {
@@ -46,7 +46,7 @@ public class MegaScaleTests
                 maxAttempts: 1,
                 batchSize: 20_000,
                 progress: null,
-                CancellationToken.None);
+                cancellationToken: CancellationToken.None);
         }
 
         using var store = new SqliteJobStore(Options.Create(new SqliteJobStoreOptions

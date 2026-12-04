@@ -4,6 +4,7 @@ using DotnetJobKit.Client;
 using DotnetJobKit.DependencyInjection;
 using DotnetJobKit.Handlers;
 using DotnetJobKit.Sqlite;
+using MinimalApiSample.Jobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -102,13 +103,3 @@ app.MapGet("/admin", () => Results.Content(DashboardHtml, "text/html", Encoding.
 
 app.Run();
 
-public sealed record ApiPingJob(string Message);
-
-public sealed class ApiPingJobHandler(ILogger<ApiPingJobHandler> logger) : IJobHandler<ApiPingJob>
-{
-    public Task HandleAsync(ApiPingJob job, JobContext context, CancellationToken cancellationToken)
-    {
-        logger.LogInformation("API ping job {JobId}: {Message}", context.JobId, job.Message);
-        return Task.CompletedTask;
-    }
-}

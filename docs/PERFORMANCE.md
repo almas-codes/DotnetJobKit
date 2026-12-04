@@ -5,7 +5,7 @@
 Run the full matrix:
 
 ```powershell
-cd "d:\add-astra-max\github projects\DotnetJobKit"
+# run from the repository root
 dotnet run -c Release --project benchmarks/DotnetJobKit.Benchmarks
 ```
 

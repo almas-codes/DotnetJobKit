@@ -7,6 +7,7 @@
     <Project Path="samples/Worker/Worker.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/DotnetJobKit.Analyzers/DotnetJobKit.Analyzers.csproj" />
     <Project Path="src/DotnetJobKit.EntityFrameworkCore/DotnetJobKit.EntityFrameworkCore.csproj" />
     <Project Path="src/DotnetJobKit.MySql/DotnetJobKit.MySql.csproj" />
     <Project Path="src/DotnetJobKit.PostgreSql/DotnetJobKit.PostgreSql.csproj" />
@@ -14,6 +15,7 @@
     <Project Path="src/DotnetJobKit/DotnetJobKit.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/DotnetJobKit.Analyzers.Tests/DotnetJobKit.Analyzers.Tests.csproj" />
     <Project Path="tests/DotnetJobKit.IntegrationTests/DotnetJobKit.IntegrationTests.csproj" />
     <Project Path="tests/DotnetJobKit.Tests/DotnetJobKit.Tests.csproj" />
   </Folder>

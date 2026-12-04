@@ -11,7 +11,7 @@ internal sealed class DeadlineEngine
         lock (_sync)
         {
             _queue.Enqueue(evt, evt.DueAt);
-            ExecutionKernelDiagnostics.DeadlineEventsScheduled++;
+            ExecutionKernelDiagnostics.RecordDeadlineEventScheduled();
         }
     }
 
@@ -54,11 +54,11 @@ internal sealed class DeadlineEngine
                 _queue.Dequeue();
                 if (_generation.TryGetValue(evt.JobId, out var current) && current != evt.Generation)
                 {
-                    ExecutionKernelDiagnostics.StaleDeadlineEventsDiscarded++;
+                    ExecutionKernelDiagnostics.RecordStaleDeadlineEventDiscarded();
                     continue;
                 }
 
-                ExecutionKernelDiagnostics.DeadlineEventsProcessed++;
+                ExecutionKernelDiagnostics.RecordDeadlineEventProcessed();
                 due.Add(evt);
             }
         }

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace DotnetJobKit.Execution;
 
-public sealed class JobExecutionKernel
+public sealed partial class JobExecutionKernel
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly IJobStore _store;
@@ -44,7 +44,7 @@ public sealed class JobExecutionKernel
 
     public async Task RunAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("Job execution kernel started (max concurrency {MaxConcurrency})", _options.MaxConcurrency);
+        LogKernelStarted(_logger, _options.MaxConcurrency);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -75,7 +75,7 @@ public sealed class JobExecutionKernel
                 if (Volatile.Read(ref _activeCount) > 0)
                 {
                     var next = ComputeNextWake(now);
-                    ExecutionKernelDiagnostics.SchedulerWakeups++;
+                    ExecutionKernelDiagnostics.RecordSchedulerWakeup();
                     await _wakeSignal.WaitUntilAsync(next, stoppingToken).ConfigureAwait(false);
                     continue;
                 }
@@ -95,7 +95,7 @@ public sealed class JobExecutionKernel
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Job execution kernel loop failed");
+                LogKernelLoopFailed(_logger, ex);
                 var backoff = TimeSpan.FromSeconds(_options.ErrorBackoffSeconds > 0 ? _options.ErrorBackoffSeconds : 30);
                 try
                 {
@@ -109,7 +109,7 @@ public sealed class JobExecutionKernel
         }
 
         await WaitForActiveExecutionsAsync().ConfigureAwait(false);
-        _logger.LogInformation("Job execution kernel stopped");
+        LogKernelStopped(_logger);
     }
 
     private DateTimeOffset ComputeNextWake(DateTimeOffset now)
@@ -235,8 +235,8 @@ public sealed class JobExecutionKernel
         if (maintenance.Count == 0)
             return;
 
-        ExecutionKernelDiagnostics.MaintenanceBatches++;
-        ExecutionKernelDiagnostics.MaintenanceJobs += maintenance.Count;
+        ExecutionKernelDiagnostics.RecordMaintenanceBatch();
+        ExecutionKernelDiagnostics.RecordMaintenanceJobs(maintenance.Count);
         var results = await _store.MaintainLeasesAsync(maintenance, stoppingToken).ConfigureAwait(false);
         foreach (var result in results)
         {
@@ -310,7 +310,7 @@ public sealed class JobExecutionKernel
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Job {JobId} ({Contract}) failed on attempt {Attempt}", claimed.JobId, claimed.ContractName, claimed.AttemptCount);
+            LogJobFailed(_logger, ex, claimed.JobId, claimed.ContractName, claimed.AttemptCount);
             var outcome = BuildFailureOutcome(claimed, ex.Message);
             await CommitAsync(claimed, outcome, stoppingToken).ConfigureAwait(false);
         }
@@ -388,10 +388,7 @@ public sealed class JobExecutionKernel
 
         if (result.Status == CommitOutcomeStatus.StaleOwner)
         {
-            _logger.LogWarning(
-                "Stale owner commit ignored for job {JobId} attempt {Attempt}",
-                claimed.JobId,
-                claimed.AttemptCount);
+            LogStaleOwnerCommitIgnored(_logger, claimed.JobId, claimed.AttemptCount);
             return;
         }
 
@@ -448,4 +445,19 @@ public sealed class JobExecutionKernel
         public CancellationTokenSource ExecutionCts { get; }
         public Task? ExecutionTask { get; set; }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Job execution kernel started (max concurrency {MaxConcurrency})")]
+    private static partial void LogKernelStarted(ILogger logger, int maxConcurrency);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Job execution kernel loop failed")]
+    private static partial void LogKernelLoopFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Job execution kernel stopped")]
+    private static partial void LogKernelStopped(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Job {JobId} ({Contract}) failed on attempt {Attempt}")]
+    private static partial void LogJobFailed(ILogger logger, Exception exception, Guid jobId, string contract, int attempt);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Stale owner commit ignored for job {JobId} attempt {Attempt}")]
+    private static partial void LogStaleOwnerCommitIgnored(ILogger logger, Guid jobId, int attempt);
 }

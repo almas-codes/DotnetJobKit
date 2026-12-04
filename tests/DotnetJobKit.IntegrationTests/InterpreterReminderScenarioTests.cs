@@ -9,7 +9,7 @@ using Microsoft.Extensions.Hosting;
 namespace DotnetJobKit.IntegrationTests;
 
 /// <summary>
-/// Mirrors ConnectBE interpreter-reminder flows (Pending → Processing → Sent/Skipped/Cancelled)
+/// Mirrors interpreter-reminder flows (Pending → Processing → Sent/Skipped/Cancelled)
 /// using DotnetJobKit contracts instead of Tbl_InterpreterReminderJob.
 /// </summary>
 public sealed record InterpreterReminderJobPayload(
@@ -22,7 +22,7 @@ public sealed record InterpreterReminderJobPayload(
 public sealed class InterpreterReminderJobHandler : IJobHandler<InterpreterReminderJobPayload>
 {
     public static readonly List<InterpreterReminderJobPayload> Sent = new();
-    public static int SkippedNotConfirmed;
+    internal static int SkippedNotConfirmed;
 
     public Task HandleAsync(InterpreterReminderJobPayload job, JobContext context, CancellationToken cancellationToken)
     {
@@ -62,14 +62,14 @@ internal static class SimulatedAppointmentStore
     }
 }
 
-public class ConnectBeScenarioTests
+public class InterpreterReminderScenarioTests
 {
     private static HostApplicationBuilder CreateBuilder(FakeTimeProvider time)
     {
         var builder = Host.CreateApplicationBuilder();
         builder.Services.AddSingleton<TimeProvider>(time);
         builder.Services.AddDotnetJobHandler<InterpreterReminderJobPayload, InterpreterReminderJobHandler>(
-            "connectbe.interpreter-reminder",
+            "scenario.interpreter-reminder",
             "notifications");
         builder.Services.AddDotnetJobKit(o =>
         {
@@ -82,7 +82,7 @@ public class ConnectBeScenarioTests
     }
 
     [Fact]
-    public async Task Scheduled_reminder_runs_when_trigger_eligible_like_ConnectBE_Pending()
+    public async Task Scheduled_reminder_runs_when_trigger_eligible_like_reference_Pending()
     {
         InterpreterReminderJobHandler.Sent.Clear();
         SimulatedAppointmentStore.SetConfirmed(1001, true);
@@ -113,7 +113,7 @@ public class ConnectBeScenarioTests
     }
 
     [Fact]
-    public async Task Cancel_pending_reminder_before_trigger_like_ConnectBE_cancel()
+    public async Task Cancel_pending_reminder_before_trigger_like_reference_cancel()
     {
         InterpreterReminderJobHandler.Sent.Clear();
         SimulatedAppointmentStore.SetConfirmed(2002, true);
@@ -167,7 +167,7 @@ public class ConnectBeScenarioTests
             await Task.Delay(50);
 
         await host.StopAsync();
-        // ConnectBE ProcessDueJobsAsync processes earliest ScheduledTriggerAt first (EligibleAt here).
+        // reference ProcessDueJobsAsync processes earliest ScheduledTriggerAt first (EligibleAt here).
         Assert.Equal(3, InterpreterReminderJobHandler.Sent.Count);
         Assert.Equal(72, InterpreterReminderJobHandler.Sent[0].HoursBeforeAppointment);
         Assert.Equal(48, InterpreterReminderJobHandler.Sent[1].HoursBeforeAppointment);

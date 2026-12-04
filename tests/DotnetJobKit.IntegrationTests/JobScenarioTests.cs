@@ -14,7 +14,7 @@ public sealed record RecurringTickJob(int Sequence);
 
 public sealed class ImmediateScenarioHandler : IJobHandler<ImmediateScenarioJob>
 {
-    public static int Runs;
+    internal static int Runs;
     public Task HandleAsync(ImmediateScenarioJob job, JobContext context, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref Runs);
@@ -24,7 +24,7 @@ public sealed class ImmediateScenarioHandler : IJobHandler<ImmediateScenarioJob>
 
 public sealed class RecurringTickHandler : IJobHandler<RecurringTickJob>
 {
-    public static int Runs;
+    internal static int Runs;
 
     public Task HandleAsync(RecurringTickJob job, JobContext context, CancellationToken cancellationToken)
     {

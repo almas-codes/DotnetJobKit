@@ -11,7 +11,7 @@ public sealed record SlowJob(int DelayMs);
 
 public sealed class SlowJobHandler : IJobHandler<SlowJob>
 {
-    public static int Cancelled;
+    internal static int Cancelled;
 
     public async Task HandleAsync(SlowJob job, JobContext context, CancellationToken cancellationToken)
     {

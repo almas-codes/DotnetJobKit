@@ -102,7 +102,7 @@ public sealed partial class PostgreSqlJobStore
         return claimed;
     }
 
-    private async Task<DateTimeOffset?> ReadNextEligibleAtOnConnectionAsync(
+    private static async Task<DateTimeOffset?> ReadNextEligibleAtOnConnectionAsync(
         NpgsqlConnection connection,
         IReadOnlyList<string> queues,
         CancellationToken cancellationToken)
@@ -430,7 +430,7 @@ public sealed partial class PostgreSqlJobStore
                 lastError = request.LastError;
                 break;
             default:
-                throw new ArgumentOutOfRangeException(nameof(request.Outcome));
+                throw new ArgumentOutOfRangeException(nameof(request));
         }
 
         await using var cmd = new NpgsqlCommand(

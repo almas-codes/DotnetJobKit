@@ -12,9 +12,9 @@ public sealed record LongRunningJob(int Id);
 
 public sealed class LongRunningJobHandler : IJobHandler<LongRunningJob>
 {
-    public static int ExecutionsStarted;
-    public static int ExecutionsCompleted;
-    public static ManualResetEventSlim? ReleaseGate;
+    internal static int ExecutionsStarted;
+    internal static int ExecutionsCompleted;
+    internal static ManualResetEventSlim? ReleaseGate;
 
     public async Task HandleAsync(LongRunningJob job, JobContext context, CancellationToken cancellationToken)
     {

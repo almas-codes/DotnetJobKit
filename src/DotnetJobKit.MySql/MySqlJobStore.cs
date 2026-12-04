@@ -387,7 +387,7 @@ public sealed partial class MySqlJobStore : IJobStore, IDisposable
                 lastError = request.LastError;
                 break;
             default:
-                throw new ArgumentOutOfRangeException(nameof(request.Outcome));
+                throw new ArgumentOutOfRangeException(nameof(request));
         }
 
         await using var cmd = new MySqlCommand(

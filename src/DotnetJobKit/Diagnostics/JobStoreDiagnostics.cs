@@ -5,9 +5,11 @@ namespace DotnetJobKit.Diagnostics;
 /// </summary>
 public static class JobStoreDiagnostics
 {
-    public static int SqlCommandCount;
+    private static int _sqlCommandCount;
 
-    public static void Reset() => SqlCommandCount = 0;
+    public static int SqlCommandCount => Volatile.Read(ref _sqlCommandCount);
 
-    public static void RecordCommand() => Interlocked.Increment(ref SqlCommandCount);
+    public static void Reset() => Volatile.Write(ref _sqlCommandCount, 0);
+
+    public static void RecordCommand() => Interlocked.Increment(ref _sqlCommandCount);
 }

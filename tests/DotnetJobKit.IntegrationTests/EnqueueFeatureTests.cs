@@ -12,7 +12,7 @@ public sealed record ChainChildJob(string Step);
 
 public sealed class ChainParentHandler : IJobHandler<ChainParentJob>
 {
-    public static int ParentRuns;
+    internal static int ParentRuns;
     public Task HandleAsync(ChainParentJob job, JobContext context, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref ParentRuns);
@@ -22,7 +22,7 @@ public sealed class ChainParentHandler : IJobHandler<ChainParentJob>
 
 public sealed class ChainChildHandler : IJobHandler<ChainChildJob>
 {
-    public static int ChildRuns;
+    internal static int ChildRuns;
     public Task HandleAsync(ChainChildJob job, JobContext context, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref ChildRuns);
@@ -34,7 +34,7 @@ public sealed record UniqueJob(string Key);
 
 public sealed class UniqueJobHandler : IJobHandler<UniqueJob>
 {
-    public static int Runs;
+    internal static int Runs;
     public Task HandleAsync(UniqueJob job, JobContext context, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref Runs);

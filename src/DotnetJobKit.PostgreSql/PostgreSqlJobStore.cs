@@ -191,7 +191,7 @@ public sealed partial class PostgreSqlJobStore : IJobStore, IDisposable
         cmd.Parameters.AddWithValue("continuation_payload", (object?)request.ContinuationPayload ?? DBNull.Value);
     }
 
-    private async Task<Guid?> TryGetActiveIdempotentJobIdAsync(
+    private static async Task<Guid?> TryGetActiveIdempotentJobIdAsync(
         NpgsqlConnection connection,
         string key,
         DateTimeOffset now,
@@ -318,7 +318,7 @@ public sealed partial class PostgreSqlJobStore : IJobStore, IDisposable
                 lastError = request.LastError;
                 break;
             default:
-                throw new ArgumentOutOfRangeException(nameof(request.Outcome));
+                throw new ArgumentOutOfRangeException(nameof(request));
         }
 
         await using var cmd = new NpgsqlCommand(

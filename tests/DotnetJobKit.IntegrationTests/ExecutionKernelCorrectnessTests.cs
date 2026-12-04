@@ -13,7 +13,7 @@ public sealed record NoOpJob;
 
 public sealed class NoOpHandler : IJobHandler<NoOpJob>
 {
-    public static int Completed;
+    internal static int Completed;
     public Task HandleAsync(NoOpJob job, JobContext context, CancellationToken cancellationToken)
         => Task.CompletedTask;
 }

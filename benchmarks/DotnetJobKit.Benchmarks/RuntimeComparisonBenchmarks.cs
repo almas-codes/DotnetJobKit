@@ -14,7 +14,6 @@ public class RuntimeComparisonBenchmarks
     private IHost? _jobKitHost;
     private IJobSubmitter? _submitter;
     private Channel<BenchmarkWorkItem>? _channel;
-    private ChannelBaselineWorker? _channelWorkerHost;
     private IHost? _channelHost;
 
     [Params(256, 1024, 4096)]
