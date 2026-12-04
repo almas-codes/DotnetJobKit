@@ -29,7 +29,7 @@ postgres_connection_default=Host=localhost;Port=5432;Username=postgres;Password=
 postgres_benchmark_database=dotnetjobkit_perf (created by PerfRunner if missing)
 postgres_env_override=DOTNETJOBKIT_PG_CONNECTION (not set during baseline capture; defaults used)
 
-mysql_connection_default=Server=localhost;Port=3306;Database=Adastra_QA;User=admin;Password=admin
+mysql_connection_default=Server=localhost;Port=3306;Database=dotnetjobkit;User=admin;Password=admin
 mysql_env_override=DOTNETJOBKIT_MYSQL_CONNECTION (not set during baseline capture; defaults used)
 
 sqlite=temp file per run under Path.GetTempPath(), deleted after run

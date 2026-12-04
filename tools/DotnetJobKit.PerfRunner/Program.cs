@@ -136,7 +136,7 @@ static async Task<PerfResult> RunPostgresAsync(int jobs)
 static async Task<PerfResult> RunMySqlAsync(int jobs)
 {
     var cs = Environment.GetEnvironmentVariable("DOTNETJOBKIT_MYSQL_CONNECTION")
-        ?? "Server=localhost;Port=3306;Database=Adastra_QA;User=admin;Password=admin";
+        ?? "Server=localhost;Port=3306;Database=dotnetjobkit;User=admin;Password=admin";
 
     await using var connection = new MySqlConnection(cs);
     await connection.OpenAsync();
@@ -246,7 +246,7 @@ static void WriteReport(string path, List<PerfResult> results, int jobs)
     sb.AppendLine("```powershell");
     sb.AppendLine("cd \"github projects/DotnetJobKit\"");
     sb.AppendLine("$env:DOTNETJOBKIT_PG_CONNECTION=\"Host=localhost;Port=5432;Username=postgres;Password=<secret>;Database=postgres\"");
-    sb.AppendLine("$env:DOTNETJOBKIT_MYSQL_CONNECTION=\"Server=localhost;Port=3306;Database=Adastra_QA;User=admin;Password=<secret>\"");
+    sb.AppendLine("$env:DOTNETJOBKIT_MYSQL_CONNECTION=\"Server=localhost;Port=3306;Database=dotnetjobkit;User=admin;Password=<secret>\"");
     sb.AppendLine("dotnet run -c Release --project tools/DotnetJobKit.PerfRunner -- --jobs 1000000 --providers sqlite,postgres,mysql");
     sb.AppendLine("# 10 million:");
     sb.AppendLine("dotnet run -c Release --project tools/DotnetJobKit.PerfRunner -- --jobs 10000000 --providers postgres");

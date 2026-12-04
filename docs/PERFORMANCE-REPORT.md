@@ -14,7 +14,7 @@ mysql | yes | 77.1s | 1,297/s | 123.5ms | 0.0 MB | 32359ms
 ```powershell
 cd "github projects/DotnetJobKit"
 $env:DOTNETJOBKIT_PG_CONNECTION="Host=localhost;Port=5432;Username=postgres;Password=<secret>;Database=postgres"
-$env:DOTNETJOBKIT_MYSQL_CONNECTION="Server=localhost;Port=3306;Database=Adastra_QA;User=admin;Password=<secret>"
+$env:DOTNETJOBKIT_MYSQL_CONNECTION="Server=localhost;Port=3306;Database=dotnetjobkit;User=admin;Password=<secret>"
 dotnet run -c Release --project tools/DotnetJobKit.PerfRunner -- --jobs 1000000 --providers sqlite,postgres,mysql
 # 10 million:
 dotnet run -c Release --project tools/DotnetJobKit.PerfRunner -- --jobs 10000000 --providers postgres
