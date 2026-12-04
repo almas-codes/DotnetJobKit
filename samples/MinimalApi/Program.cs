@@ -8,6 +8,10 @@ using MinimalApiSample.Jobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// The dashboard compares job states by name ('Dead'), so serialize enums as strings.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+
 builder.Services.AddDotnetJobKit(options =>
 {
     options.MaxConcurrency = 4;
@@ -63,6 +67,9 @@ const string DashboardHtml = """
 
 app.MapPost("/jobs/ping", async (IJobSubmitter jobs, ApiPingJob body) =>
 {
+    if (string.IsNullOrWhiteSpace(body.Message))
+        return Results.BadRequest(new { error = "Message is required." });
+
     var id = await jobs.EnqueueAsync(body);
     return Results.Accepted($"/jobs/{id}", new { id });
 });

@@ -19,7 +19,8 @@ DotnetJobKit is a lightweight, database-backed background job runtime for .NET. 
 | `src/DotnetJobKit.MySql/` | `MySqlJobStore` |
 | `src/DotnetJobKit.EntityFrameworkCore/` | `EnqueueInTransactionAsync(job, DbContext)` wrapper over core transactional enqueue |
 | `src/DotnetJobKit.Analyzers/` | Roslyn analyzer `DJK0001` (netstandard2.0, `IsRoslynComponent`). Matches API names by fully qualified string, so it does **not** reference the core assembly. Rules are tracked in `AnalyzerReleases.*.md` |
-| `tests/DotnetJobKit.Analyzers.Tests/` | Analyzer tests (`Microsoft.CodeAnalysis.CSharp.Analyzer.Testing`, `DefaultVerifier`); snippets use stub types with the real names |
+| `src/DotnetJobKit.Analyzers.CodeFixes/` | DJK0001 code fix (adds `[global::DotnetJobKit.Handlers.IdempotentJobAttribute]`). Separate assembly because it references Roslyn Workspaces, which the analyzer assembly must not (RS1038) |
+| `tests/DotnetJobKit.Analyzers.Tests/` | Analyzer and code-fix tests (`Microsoft.CodeAnalysis.CSharp.Analyzer.Testing` + `CodeFix.Testing`, `DefaultVerifier`); snippets use stub types with the real names |
 | `tests/DotnetJobKit.Tests/` | Fast unit tests (in-memory store, cron, deadline engine) |
 | `tests/DotnetJobKit.IntegrationTests/` | Hosted-runtime, SQLite, failure, concurrency, scale tests; PG/MySQL tests need env vars |
 | `benchmarks/DotnetJobKit.Benchmarks/` | BenchmarkDotNet: Channel baseline vs in-memory, SQLite claim fencing modes |
@@ -36,9 +37,10 @@ Dependency direction: every provider, the EF package, samples, tests, benchmarks
 |---|---|---|
 | Build | `dotnet build DotnetJobKit.slnx` | verified: 0 errors, 0 warnings (was 105 CA/CS warnings before the warning cleanup) |
 | Unit tests | `dotnet test tests/DotnetJobKit.Tests/DotnetJobKit.Tests.csproj` | verified: 8 passed |
-| Analyzer tests | `dotnet test tests/DotnetJobKit.Analyzers.Tests/DotnetJobKit.Analyzers.Tests.csproj` | verified: 12 passed |
+| Analyzer tests | `dotnet test tests/DotnetJobKit.Analyzers.Tests/DotnetJobKit.Analyzers.Tests.csproj` | verified: 14 passed (12 analyzer + 2 code fix) |
 | Integration tests | `dotnet test tests/DotnetJobKit.IntegrationTests/DotnetJobKit.IntegrationTests.csproj` | verified: 44 passed, ~31 s after warning cleanup (PG/MySQL paths no-op without env vars) |
-| Run samples | `dotnet run --project samples/MinimalApi` (http://localhost:5022, `/admin`) / `dotnet run --project samples/Worker` | unverified |
+| Run samples | `dotnet run --project samples/MinimalApi -- --urls http://localhost:5022` (`/admin`, `/admin/api/summary`, `POST /jobs/ping`) / `dotnet run --project samples/Worker -- --demo-all` | verified: MinimalApi endpoints return expected codes; Worker runs all demo jobs (see README) |
+| Perf runner (small) | `dotnet run -c Release --project tools/DotnetJobKit.PerfRunner -- --jobs=10000 --providers=sqlite` | verified; **overwrites `docs/PERFORMANCE-REPORT*.md/json`**, so run `git checkout -- docs/PERFORMANCE-REPORT.md docs/PERFORMANCE-REPORT.json` afterwards unless recording a new report |
 | Benchmarks | `dotnet run -c Release --project benchmarks/DotnetJobKit.Benchmarks [-- --quick]` | unverified (long) |
 | Perf runner | `dotnet run -c Release --project tools/DotnetJobKit.PerfRunner -- --jobs=N --providers=sqlite,postgres,mysql [--claim-only]` | unverified |
 | Format | `dotnet format DotnetJobKit.slnx --verify-no-changes` (no repo config) | unverified |
@@ -66,7 +68,7 @@ Env vars: `DOTNETJOBKIT_PG_CONNECTION`, `DOTNETJOBKIT_MYSQL_CONNECTION` (PG/MySQ
 - **Runtime/option change**: `Configuration/DotnetJobKitOptions.cs` + consumer in `Execution/JobExecutionKernel.cs` or `Runtime/`.
 - **Admin endpoint**: `samples/MinimalApi/Program.cs` (`/admin/api/*`, backed by `IJobStore` admin methods).
 - **Tests**: pure logic → `tests/DotnetJobKit.Tests/`; hosted/provider behavior → `tests/DotnetJobKit.IntegrationTests/` (guard PG/MySQL on env vars like existing tests).
-- **New analyzer rule**: add the `DiagnosticDescriptor` in `src/DotnetJobKit.Analyzers/` and a row in `AnalyzerReleases.Unshipped.md` (move to `Shipped` on release); add tests (valid + invalid snippet) in `tests/DotnetJobKit.Analyzers.Tests/`; document the rule and its false-negative limits in README §"Idempotent Handlers". Analyzer references must stay `netstandard2.0`; do not reference `Microsoft.CodeAnalysis.Workspaces` from that assembly (RS1038), so code fixes would need a separate assembly.
+- **New analyzer rule**: add the `DiagnosticDescriptor` in `src/DotnetJobKit.Analyzers/` and a row in `AnalyzerReleases.Unshipped.md` (move to `Shipped` on release); add tests (valid + invalid snippet) in `tests/DotnetJobKit.Analyzers.Tests/`; document the rule and its false-negative limits in README §"Idempotent Handlers". Analyzer references must stay `netstandard2.0`; do not reference `Microsoft.CodeAnalysis.Workspaces` from that assembly (RS1038), so code fixes go in `src/DotnetJobKit.Analyzers.CodeFixes/` (a separate netstandard2.0 assembly that references the analyzer project).
 - **`[IdempotentJob]`**: `src/DotnetJobKit/Handlers/IdempotentJobAttribute.cs`. Declaration only; the runtime must not read it. The analyzer matches it by full name `DotnetJobKit.Handlers.IdempotentJobAttribute`, so renaming it breaks DJK0001.
 
 ## Guardrails

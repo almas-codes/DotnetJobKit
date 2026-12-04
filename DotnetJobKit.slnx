@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/DotnetJobKit.Analyzers/DotnetJobKit.Analyzers.csproj" />
+    <Project Path="src/DotnetJobKit.Analyzers.CodeFixes/DotnetJobKit.Analyzers.CodeFixes.csproj" />
     <Project Path="src/DotnetJobKit.EntityFrameworkCore/DotnetJobKit.EntityFrameworkCore.csproj" />
     <Project Path="src/DotnetJobKit.MySql/DotnetJobKit.MySql.csproj" />
     <Project Path="src/DotnetJobKit.PostgreSql/DotnetJobKit.PostgreSql.csproj" />

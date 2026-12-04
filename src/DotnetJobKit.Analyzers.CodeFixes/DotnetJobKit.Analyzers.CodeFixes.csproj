@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Code fixes need Roslyn Workspaces, so they live in their own netstandard2.0 assembly
+         (the analyzer assembly must not reference Workspaces: RS1038). -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IsPackable>true</IsPackable>
+    <PackageId>DotnetJobKit.Analyzers.CodeFixes</PackageId>
+    <Description>Code fixes for DotnetJobKit.Analyzers (DJK0001 adds [IdempotentJob]).</Description>
+    <RootNamespace>DotnetJobKit.Analyzers</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.14.0" PrivateAssets="all" />
+    <PackageReference Include="System.Composition" Version="9.0.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DotnetJobKit.Analyzers\DotnetJobKit.Analyzers.csproj" />
+  </ItemGroup>
+
+</Project>
